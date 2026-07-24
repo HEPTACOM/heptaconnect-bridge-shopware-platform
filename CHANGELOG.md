@@ -16,6 +16,10 @@ The version numbers are structured like `GENERATION.MAJOR.MINOR.PATCH`:
 ### Added
 
 - Add composer dependencies `ext-pdo`, `psr/container` and `psr/http-factory`, as the bridge uses them directly
+- Add service definition `Heptacom\HeptaConnect\Core\Lazy\LazyEmissionServiceFactoryInterface` for class `Heptacom\HeptaConnect\Core\Lazy\LazyEmissionServiceFactory` to create a `Heptacom\HeptaConnect\Portal\Base\Lazy\LazyEmissionServiceInterface` per portal node that re-emits lazy dataset entities from their source portal node and returns them fully hydrated
+- Add service definition `Heptacom\HeptaConnect\Core\Flow\DirectReceptionFlow\DirectReceptionFlowContract` for class `Heptacom\HeptaConnect\Core\Flow\DirectReceptionFlow\DirectReceptionFlow` to receive dataset entities directly into a portal node without routing them through the message queue
+- Add method call `setLazyEmissionServiceFactory` to service definition `Heptacom\HeptaConnect\Core\Portal\Contract\PortalStackServiceContainerBuilderInterface` to provide `Heptacom\HeptaConnect\Portal\Base\Lazy\LazyEmissionServiceInterface` as a service inside the portal-container
+- Add method call `setDirectReceptionFlow` to service definition `Heptacom\HeptaConnect\Core\Portal\Contract\PortalStackServiceContainerBuilderInterface` to provide `Heptacom\HeptaConnect\Portal\Base\Flow\DirectReception\DirectReceptionFlowContract` as a service inside the portal-container
 
 ### Changed
 
