@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# composer-repository registers a framework branch named like the current branch as a path repository.
+# Its clone holds no version branch to derive a version from, so Composer would offer it as dev-<branch> only,
+# which neither matches the required version nor satisfies the subpackage requirements it replaces with self.version.
+
+set -euo pipefail
+
+PACKAGE=heptacom/heptaconnect-framework
+REPOSITORY=heptaconnect_local_heptaconnect-framework_other_branch
+CONFIG_FILE="$(composer config --global home)/config.json"
+
+if [[ -f "${CONFIG_FILE}" ]]; then
+    REPOSITORY_CONFIG=$(jq --compact-output --arg repository "${REPOSITORY}" '.repositories[$repository]? // empty' "${CONFIG_FILE}")
+else
+    REPOSITORY_CONFIG=
+fi
+
+if [[ -z "${REPOSITORY_CONFIG}" ]]; then
+    echo "No branch of ${PACKAGE} is registered, so it is installed from the configured repositories"
+    exit 0
+fi
+
+VERSION=$(jq --raw-output --arg package "${PACKAGE}" '.["require-dev"][$package]' composer.json)
+
+composer config --global --json "repositories.${REPOSITORY}" "$(jq --compact-output --arg package "${PACKAGE}" --arg version "${VERSION}" '.options.versions[$package] = $version' <<< "${REPOSITORY_CONFIG}")"
+
+echo "Offer ${PACKAGE} from $(jq --raw-output .url <<< "${REPOSITORY_CONFIG}") as ${VERSION}"

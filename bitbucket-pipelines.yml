@@ -54,6 +54,7 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - make .build
                     - mv vendor .build/vendor-high
@@ -68,6 +69,7 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - composer update --prefer-lowest --prefer-stable
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - make .build
@@ -80,6 +82,7 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - make .build
                     - mv vendor .build/vendor-high-80
@@ -91,6 +94,7 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - make .build
                     - mv vendor .build/vendor-low-80
