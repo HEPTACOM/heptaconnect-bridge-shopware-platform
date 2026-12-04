@@ -164,6 +164,7 @@
             id="Heptacom\HeptaConnect\Core\Parallelization\Contract\ResourceLockStorageContract"
         >
             <argument id="Heptacom\HeptaConnect\Core\Parallelization\Contract\ResourceLockStorageContract.lock_factory" type="service"/>
+            <argument id="heptacom_heptaconnect.logger" type="service"/>
         </service>
         <service
             class="Heptacom\HeptaConnect\Core\Portal\File\Filesystem\FilesystemFactory"
