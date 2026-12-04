@@ -54,7 +54,9 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
+                    - composer show --locked heptacom/heptaconnect-framework
                     - make .build
                     - mv vendor .build/vendor-high
                     - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-high vendor' > setup-vendor.sh
@@ -68,8 +70,10 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - composer update --prefer-lowest --prefer-stable
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
+                    - composer show --locked heptacom/heptaconnect-framework
                     - make .build
                     - mv vendor .build/vendor-low
                     - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-low vendor' > setup-vendor.sh
@@ -80,7 +84,9 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
+                    - composer show --locked heptacom/heptaconnect-framework
                     - make .build
                     - mv vendor .build/vendor-high-80
                     - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-high-80 vendor' > setup-vendor.sh
@@ -91,7 +97,9 @@ definitions:
                 script:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer composer-repository
+                    - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
+                    - composer show --locked heptacom/heptaconnect-framework
                     - make .build
                     - mv vendor .build/vendor-low-80
                     - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-low-80 vendor' > setup-vendor.sh
