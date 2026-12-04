@@ -17,6 +17,8 @@ The version numbers are structured like `GENERATION.MAJOR.MINOR.PATCH`:
 
 ### Changed
 
+- Pass the logger `heptacom_heptaconnect.logger` to `\Heptacom\HeptaConnect\Core\Parallelization\ResourceLockStorage`, so it logs the failures of the lock store with the core versions that take a logger
+
 ### Deprecated
 
 ### Removed
