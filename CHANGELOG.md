@@ -30,6 +30,7 @@ The version numbers are structured like `GENERATION.MAJOR.MINOR.PATCH`:
 - Fail `heptaconnect:portal-node:config:get` and `heptaconnect:portal-node:status:report` with the JSON error, when the output can not be encoded, instead of printing an empty line
 - Fail a request to `\Heptacom\HeptaConnect\Bridge\ShopwarePlatform\File\FileReferenceController` with an exception, when the response of the portal node has no stream or the output can not be opened
 - Read the boundary of a multipart request in `\Heptacom\HeptaConnect\Bridge\ShopwarePlatform\Web\Http\HttpHandlerController` with functions of PHP 7.4, instead of `str_starts_with` and `mb_substr`, which the bridge does not require
+- Pass `JSON_THROW_ON_ERROR` as flag to `json_decode` instead of as depth in `\Heptacom\HeptaConnect\Bridge\ShopwarePlatform\Core\SystemConfig\SystemConfigService::get`, so an invalid stored value fails with a `\JsonException` instead of reading as `null`
 
 ### Security
 

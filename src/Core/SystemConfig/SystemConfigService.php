@@ -57,7 +57,7 @@ SQL;
             return null;
         }
 
-        $value = \json_decode($result, true, \JSON_THROW_ON_ERROR);
+        $value = \json_decode($result, true, 512, \JSON_THROW_ON_ERROR);
 
         return $value[ConfigJsonField::STORAGE_KEY] ?? null;
     }
