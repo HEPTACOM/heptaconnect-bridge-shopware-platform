@@ -33,6 +33,8 @@ function register_git_repository_in_composer() {
         echo "Register ${REPOSITORY_NAME} in directory ${DIRECTORY}"
     else
         echo "Could not register ${REPOSITORY_NAME} in directory ${DIRECTORY} as the directory does not exist"
+
+        return 1
     fi
 }
 
@@ -66,6 +68,16 @@ function branch_version_of_constraint() {
     fi
 }
 
+function branch_of_version() {
+    local VERSION=$1
+
+    if [[ "${VERSION}" == dev-* ]]; then
+        echo "${VERSION#dev-}"
+    elif [[ "${VERSION}" == *.x-dev ]]; then
+        echo "${VERSION%-dev}"
+    fi
+}
+
 function provide_repository() {
     local REPOSITORY_SUFFIX=$1
     local REPOSITORY_CONSTRAINT=$2
@@ -86,11 +98,7 @@ function provide_repository() {
 
     local REPOSITORY_BRANCH_HASH
     REPOSITORY_BRANCH_HASH=$(git_hash "${TARGET_BRANCH}")
-    local REPOSITORY_FALLBACK_BRANCH_HASH
-    REPOSITORY_FALLBACK_BRANCH_HASH=$(git_hash master)
-
     local REPOSITORY_DIR="${GLOBAL_REPOSITORIES_DIR}/${REPOSITORY_NAME}_${REPOSITORY_BRANCH_HASH}"
-    local REPOSITORY_FALLBACK_DIR="${GLOBAL_REPOSITORIES_DIR}/${REPOSITORY_NAME}_${REPOSITORY_FALLBACK_BRANCH_HASH}"
 
     echo "Found dependency to ${REPOSITORY_SUFFIX} / ${TARGET_BRANCH}"
 
@@ -104,9 +112,20 @@ function provide_repository() {
         fi
     fi
 
-    ensure_git_repository "${REPOSITORY_URL}" master "${REPOSITORY_FALLBACK_DIR}"
+    # without a branch of the same name, the branch of the required branch version is used, as the package registry may not
+    # have its latest state; a version range is left to the package registry
+    local REPOSITORY_FALLBACK_BRANCH
+    REPOSITORY_FALLBACK_BRANCH=$(branch_of_version "${REPOSITORY_VERSION}")
 
-    if register_git_repository_in_composer "${REPOSITORY_NAME}_master" "${REPOSITORY_FALLBACK_DIR}"; then
+    if [[ -z "${REPOSITORY_FALLBACK_BRANCH}" ]]; then
+        return 0
+    fi
+
+    local REPOSITORY_FALLBACK_DIR="${GLOBAL_REPOSITORIES_DIR}/${REPOSITORY_NAME}_$(git_hash "${REPOSITORY_FALLBACK_BRANCH}")"
+
+    ensure_git_repository "${REPOSITORY_URL}" "${REPOSITORY_FALLBACK_BRANCH}" "${REPOSITORY_FALLBACK_DIR}"
+
+    if register_git_repository_in_composer "${REPOSITORY_NAME}_version_branch" "${REPOSITORY_FALLBACK_DIR}" "heptacom/${REPOSITORY_NAME}" "${REPOSITORY_VERSION}"; then
         provide_composer_json "${REPOSITORY_FALLBACK_DIR}/composer.json" || exit $?
     fi
 }
