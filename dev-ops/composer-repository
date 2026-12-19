@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+
+BITBUCKET_GIT_SSH_ORIGIN=${BITBUCKET_GIT_SSH_ORIGIN:?'BITBUCKET_GIT_SSH_ORIGIN variable is missing.'}
+GLOBAL_REPOSITORIES_DIR=${GLOBAL_REPOSITORIES_DIR:-$(mktemp -d)}
+TARGET_BRANCH=${TARGET_BRANCH:-${BITBUCKET_BRANCH}}
+
+mkdir -p "${GLOBAL_REPOSITORIES_DIR}"
+
+if [[ ! -d "${GLOBAL_REPOSITORIES_DIR}" ]]; then
+    echo "Cannot work within ${GLOBAL_REPOSITORIES_DIR} for repository download"
+    exit 1
+fi
+
+echo "Putting repositories into ${GLOBAL_REPOSITORIES_DIR}"
+
+BRANCH_VERSIONS=';'
+
+function git_hash() {
+    cksum <<< $1 | cut -f 1 -d ' '
+}
+
+function register_git_repository_in_composer() {
+    local REPOSITORY_NAME=$1
+    local DIRECTORY=$2
+    local PACKAGE_NAME=$3
+    local PACKAGE_VERSION=$4
+
+    if [[ -d "${DIRECTORY}" ]]; then
+        # a checkout of another branch is versioned after that branch, so it gets the branch version its dependent requires
+        composer config --global --json "repositories.heptaconnect_local_${REPOSITORY_NAME}" "$(jq --null-input --arg dir "${DIRECTORY}" --arg package "${PACKAGE_NAME}" --arg version "${PACKAGE_VERSION}" '{"url": $dir, "type": "path", "canonical": true } + (if $version == "" then {} else {"options": {"versions": {($package): $version}}} end)')" || exit $?
+        composer config --global --json "preferred-install.heptacom/${REPOSITORY_NAME}" source
+
+        echo "Register ${REPOSITORY_NAME} in directory ${DIRECTORY}"
+    else
+        echo "Could not register ${REPOSITORY_NAME} in directory ${DIRECTORY} as the directory does not exist"
+
+        return 1
+    fi
+}
+
+function ensure_git_repository() {
+    local URL=$1
+    local BRANCH=$2
+    local DIRECTORY=$3
+
+    if [[ "${PROCESSED_GIT_DIRECTORIES}" == *"${DIRECTORY}"* ]]; then
+        echo "Skip git directory ${DIRECTORY} as it has already been resolved"
+
+        return 0
+    fi
+
+    PROCESSED_GIT_DIRECTORIES="${PROCESSED_GIT_DIRECTORIES};${DIRECTORY};"
+
+    echo "Ensure git repository ${URL} ${BRANCH} in ${DIRECTORY}"
+
+    if [[ -d "${DIRECTORY}" ]]; then
+        git -C "${DIRECTORY}" pull origin "${BRANCH}" --ff-only || exit $?
+    else
+        git clone --single-branch --branch "${BRANCH}" "${URL}" "${DIRECTORY}" || return $?
+    fi
+}
+
+function branch_version_of_constraint() {
+    local CONSTRAINT=$1
+
+    if [[ "${CONSTRAINT}" =~ ^(dev-[^[:space:]]+|[0-9]+(\.[0-9]+)*\.x-dev)$ ]]; then
+        echo "${CONSTRAINT}"
+    fi
+}
+
+function branch_of_version() {
+    local VERSION=$1
+
+    if [[ "${VERSION}" == dev-* ]]; then
+        echo "${VERSION#dev-}"
+    elif [[ "${VERSION}" == *.x-dev ]]; then
+        echo "${VERSION%-dev}"
+    fi
+}
+
+function provide_repository() {
+    local REPOSITORY_SUFFIX=$1
+    local REPOSITORY_CONSTRAINT=$2
+    local REPOSITORY_NAME="heptaconnect-${REPOSITORY_SUFFIX}"
+    local REPOSITORY_VERSION
+    REPOSITORY_VERSION=$(branch_version_of_constraint "${REPOSITORY_CONSTRAINT}")
+
+    # the first dependent that requires a branch version decides it, as every dependent registers the repository again
+    if [[ "${BRANCH_VERSIONS}" == *";${REPOSITORY_NAME}="* ]]; then
+        REPOSITORY_VERSION=${BRANCH_VERSIONS#*;${REPOSITORY_NAME}=}
+        REPOSITORY_VERSION=${REPOSITORY_VERSION%%;*}
+    elif [[ -n "${REPOSITORY_VERSION}" ]]; then
+        BRANCH_VERSIONS="${BRANCH_VERSIONS}${REPOSITORY_NAME}=${REPOSITORY_VERSION};"
+    fi
+
+    local REPOSITORY_URL
+    REPOSITORY_URL=$(echo $BITBUCKET_GIT_SSH_ORIGIN | sed "s/heptaconnect-.*/${REPOSITORY_NAME}/")
+
+    local REPOSITORY_BRANCH_HASH
+    REPOSITORY_BRANCH_HASH=$(git_hash "${TARGET_BRANCH}")
+    local REPOSITORY_DIR="${GLOBAL_REPOSITORIES_DIR}/${REPOSITORY_NAME}_${REPOSITORY_BRANCH_HASH}"
+
+    echo "Found dependency to ${REPOSITORY_SUFFIX} / ${TARGET_BRANCH}"
+
+    ensure_git_repository "${REPOSITORY_URL}" "${TARGET_BRANCH}" "${REPOSITORY_DIR}"
+
+    if register_git_repository_in_composer "${REPOSITORY_NAME}_other_branch" "${REPOSITORY_DIR}" "heptacom/${REPOSITORY_NAME}" "${REPOSITORY_VERSION}"; then
+        if provide_composer_json "${REPOSITORY_DIR}/composer.json"; then
+            return 0
+        else
+            echo "Failed to pull ${TARGET_BRANCH} from ${REPOSITORY_NAME}"
+        fi
+    fi
+
+    # without a branch of the same name, the branch of the required branch version is used, as the package registry may not
+    # have its latest state; a version range is left to the package registry
+    local REPOSITORY_FALLBACK_BRANCH
+    REPOSITORY_FALLBACK_BRANCH=$(branch_of_version "${REPOSITORY_VERSION}")
+
+    if [[ -z "${REPOSITORY_FALLBACK_BRANCH}" ]]; then
+        return 0
+    fi
+
+    local REPOSITORY_FALLBACK_DIR="${GLOBAL_REPOSITORIES_DIR}/${REPOSITORY_NAME}_$(git_hash "${REPOSITORY_FALLBACK_BRANCH}")"
+
+    ensure_git_repository "${REPOSITORY_URL}" "${REPOSITORY_FALLBACK_BRANCH}" "${REPOSITORY_FALLBACK_DIR}"
+
+    if register_git_repository_in_composer "${REPOSITORY_NAME}_version_branch" "${REPOSITORY_FALLBACK_DIR}" "heptacom/${REPOSITORY_NAME}" "${REPOSITORY_VERSION}"; then
+        provide_composer_json "${REPOSITORY_FALLBACK_DIR}/composer.json" || exit $?
+    fi
+}
+
+function provide_composer_json() {
+    local COMPOSER_FILE=$1
+
+    if [[ "${PROCESSED_COMPOSER_FILES}" == *"${COMPOSER_FILE}"* ]]; then
+        echo "Skip composer file ${COMPOSER_FILE} as it has already been resolved"
+
+        return 0
+    fi
+
+    PROCESSED_COMPOSER_FILES="${PROCESSED_COMPOSER_FILES};${COMPOSER_FILE};"
+
+    if [[ -f "${COMPOSER_FILE}" ]]; then
+        echo "Found a composer file to resolve: ${COMPOSER_FILE}"
+
+        while IFS=$'\t' read -r DEPENDENCY CONSTRAINT; do
+            provide_repository "${DEPENDENCY}" "${CONSTRAINT}" || exit $?
+        done < <(jq --raw-output '(.require // {}) + (.["require-dev"] // {}) | to_entries[] | select(.key | startswith("heptacom/heptaconnect-")) | "\(.key[22:])\t\(.value)"' "${COMPOSER_FILE}")
+    fi
+}
+
+for ARG in "$@"; do
+    if [[ "${ARG}" != --* ]]; then
+        provide_repository "${ARG}" || exit $?
+    fi
+done
+
+if [[ "$*" == *"--skip-cwd" ]]; then
+    echo "Skip automatic composer processing in current working directory"
+else
+    provide_composer_json composer.json || exit $?
+fi
