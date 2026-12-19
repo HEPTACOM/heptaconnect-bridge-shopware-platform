@@ -24,6 +24,10 @@ final class LockStoreFactory implements LockStoreFactoryInterface
         try {
             $pdo = $this->connection->getWrappedConnection();
 
+            if (!$pdo instanceof \PDO) {
+                throw new \LogicException('The lock store needs a PDO connection');
+            }
+
             return new PdoStore($pdo, $options);
         } catch (ConnectionException $exception) {
             return new InMemoryStore();

@@ -21,7 +21,7 @@ final class PublisherDecorator implements PublisherInterface, EventSubscriberInt
     private StorageKeyGeneratorContract $storageKeyGenerator;
 
     /**
-     * @var array<string, array<class-string<DatasetEntityContract>, string[]>>
+     * @var array<string, array<class-string<DatasetEntityContract>, array<array-key, true>>>
      */
     private array $cache = [];
 

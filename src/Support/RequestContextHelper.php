@@ -9,6 +9,13 @@ use Symfony\Component\Routing\RequestContext;
 
 class RequestContextHelper
 {
+    /**
+     * @template T
+     *
+     * @param callable(RequestContext): T $callable
+     *
+     * @return T
+     */
     public function scope(RequestContext $context, UriInterface $baseUrl, callable $callable)
     {
         $clonedContext = clone $context;

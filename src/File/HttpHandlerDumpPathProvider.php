@@ -25,7 +25,7 @@ final class HttpHandlerDumpPathProvider implements HttpHandlerDumpPathProviderIn
         $now = new \DateTimeImmutable();
         $day = $now->format('Y-m-d');
         $portalNode = $this->storageKeyGenerator->serialize($portalNodeKey->withoutAlias());
-        $portalNode = \strtolower(\preg_replace('/[^a-zA-Z0-9]/', '-', $portalNode));
+        $portalNode = \strtolower((string) \preg_replace('/[^a-zA-Z0-9]/', '-', $portalNode));
         $directory = \sprintf('%s/%s/%s/', $this->logDirectory, $portalNode, $day);
 
         if (!\is_dir($directory)) {

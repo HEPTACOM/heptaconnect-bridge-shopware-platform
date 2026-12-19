@@ -25,6 +25,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 final class Repl extends Command
 {
+    private const EXIT_CODE_INVALID = 2;
+
     public static ?PortalNodeContextInterface $context = null;
 
     protected static $defaultName = 'heptaconnect:repl';
@@ -67,7 +69,7 @@ final class Repl extends Command
 
         $portalNodeId = (string) $input->getOption('portal-node');
 
-        if (!$portalNodeId) {
+        if ($portalNodeId === '') {
             $portalNodeKeys = array_map(
                 function (PortalNodeListResult $portalNodeListResult) {
                     return $portalNodeListResult->getPortalNodeKey()->withAlias();
@@ -84,7 +86,7 @@ final class Repl extends Command
         if (!$portalNodeKey instanceof PortalNodeKeyInterface) {
             $io->error('Not a valid portal-node-key: ' . $portalNodeId);
 
-            return Command::INVALID;
+            return self::EXIT_CODE_INVALID;
         }
 
         $context = $this->statusReportingContextFactory->factory($portalNodeKey);
@@ -101,7 +103,8 @@ final class Repl extends Command
         /** @var string $portalNodeId */
         $portalNodeId = \preg_replace('/[^a-zA-Z0-9]/', '_', $portalNodeId);
 
-        $commands = $this->getApplication()->all('heptaconnect');
+        $application = $this->getApplication();
+        $commands = $application === null ? [] : $application->all('heptaconnect');
 
         $statusReporterToken = new StatusReporterToken('repl');
 

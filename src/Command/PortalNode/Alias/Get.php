@@ -75,8 +75,8 @@ class Get extends Command
         }
 
         $isPretty = $input->getOption('pretty');
-        $flags = $isPretty ? (\JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) : 0;
-        $output->writeln((string) \json_encode($alias, $flags | \JSON_THROW_ON_ERROR));
+        $flags = (bool) $isPretty ? (\JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) : 0;
+        $output->writeln(\json_encode($alias, $flags | \JSON_THROW_ON_ERROR));
 
         return 0;
     }

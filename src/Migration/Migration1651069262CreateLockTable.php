@@ -33,6 +33,10 @@ class Migration1651069262CreateLockTable extends MigrationStep
 
         $pdo = $connection->getWrappedConnection();
 
+        if (!$pdo instanceof \PDO) {
+            throw new \LogicException('The lock store needs a PDO connection');
+        }
+
         $pdoStore = new PdoStore($pdo, [
             'db_table' => $tableName,
         ]);

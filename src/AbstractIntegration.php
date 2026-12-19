@@ -124,6 +124,11 @@ class AbstractIntegration extends Plugin
         $container = $this->getLifecycleContainer();
 
         $migrationLoader = $container->get(MigrationCollectionLoader::class);
+
+        if (!$migrationLoader instanceof MigrationCollectionLoader) {
+            throw new \LogicException('The lifecycle container has no migration collection loader');
+        }
+
         $collection = $migrationLoader->collect($this->getName());
         $collection->sync();
 
@@ -134,11 +139,18 @@ class AbstractIntegration extends Plugin
 
     protected function getLifecycleContainer(): ContainerInterface
     {
-        $projectDir = (string) $this->container->getParameter('kernel.project_dir');
-        $currentEnv = (string) $this->container->getParameter('kernel.runtime_environment');
+        /** @var ContainerInterface|null $pluginContainer */
+        $pluginContainer = $this->container;
 
-        if ($this->container->hasParameter('kernel.vendor_dir')) {
-            $vendorDir = (string) $this->container->getParameter('kernel.vendor_dir');
+        if ($pluginContainer === null) {
+            throw new \LogicException('The plugin has no container yet');
+        }
+
+        $projectDir = $this->getStringParameter($pluginContainer, 'kernel.project_dir');
+        $currentEnv = $this->getStringParameter($pluginContainer, 'kernel.runtime_environment');
+
+        if ($pluginContainer->hasParameter('kernel.vendor_dir')) {
+            $vendorDir = $this->getStringParameter($pluginContainer, 'kernel.vendor_dir');
         } else {
             $vendorDir = $projectDir . '/vendor/';
         }
@@ -200,7 +212,13 @@ class AbstractIntegration extends Plugin
             protected function getKernelParameters(): array
             {
                 $kernelParameters = parent::getKernelParameters();
-                $kernelParameters['kernel.vendor_dir'] = \dirname((new \ReflectionClass(ClassLoader::class))->getFileName(), 2);
+                $classLoaderFile = (new \ReflectionClass(ClassLoader::class))->getFileName();
+
+                if (!\is_string($classLoaderFile)) {
+                    throw new \LogicException('The composer class loader is not loaded from a file');
+                }
+
+                $kernelParameters['kernel.vendor_dir'] = \dirname($classLoaderFile, 2);
 
                 return $kernelParameters;
             }
@@ -209,5 +227,16 @@ class AbstractIntegration extends Plugin
         $kernel->boot();
 
         return $kernel->getContainer();
+    }
+
+    private function getStringParameter(ContainerInterface $container, string $name): string
+    {
+        $value = $container->getParameter($name);
+
+        if (!\is_string($value)) {
+            throw new \LogicException(\sprintf('The container parameter %s is no string', $name));
+        }
+
+        return $value;
     }
 }

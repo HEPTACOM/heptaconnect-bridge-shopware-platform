@@ -185,8 +185,8 @@ class HttpHandlerController
         }
 
         foreach ($directives as $directive) {
-            if (\str_starts_with($directive, 'boundary=')) {
-                $boundary = \mb_substr($directive, \strlen('boundary='));
+            if (\strpos($directive, 'boundary=') === 0) {
+                $boundary = \substr($directive, \strlen('boundary='));
 
                 return $boundary !== '';
             }

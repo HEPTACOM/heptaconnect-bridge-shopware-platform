@@ -31,6 +31,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 final class Emit extends Command
 {
+    private const EXIT_CODE_INVALID = 2;
+
     protected static $defaultName = 'heptaconnect:emit';
 
     private StorageKeyGeneratorContract $storageKeyGenerator;
@@ -77,7 +79,7 @@ final class Emit extends Command
         if (!$portalNodeKey instanceof PortalNodeKeyInterface) {
             $io->error('The provided portal-node-key is not valid: ' . $inputPortalNodeKey);
 
-            return Command::INVALID;
+            return self::EXIT_CODE_INVALID;
         }
 
         $inputType = (string) $input->getArgument('type');
@@ -86,7 +88,7 @@ final class Emit extends Command
         if (!\is_a($type, DatasetEntityContract::class, true)) {
             $io->error('The provided type is not a DatasetEntityContract: ' . $inputType);
 
-            return Command::INVALID;
+            return self::EXIT_CODE_INVALID;
         }
 
         $inputExternalIds = (array) $input->getArgument('external-ids');
@@ -134,6 +136,8 @@ final class Emit extends Command
     /**
      * @param class-string<DatasetEntityContract> $entityType
      * @param array<string>                       $externalIds
+     *
+     * @return DatasetEntityCollection<DatasetEntityContract>
      */
     private function factorizeEntities(string $entityType, array $externalIds): DatasetEntityCollection
     {

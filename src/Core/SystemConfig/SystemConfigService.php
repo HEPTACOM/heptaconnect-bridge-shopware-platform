@@ -51,13 +51,13 @@ SQL;
 
     public function get(string $key, ?string $salesChannelId = null)
     {
-        $result = $this->connection->executeQuery(self::SQL_GET_VALUE, ['key' => $key])->fetchOne();
+        $result = $this->connection->fetchOne(self::SQL_GET_VALUE, ['key' => $key]);
 
         if (!\is_string($result)) {
             return null;
         }
 
-        $value = \json_decode($result, true, \JSON_THROW_ON_ERROR);
+        $value = \json_decode($result, true, 512, \JSON_THROW_ON_ERROR);
 
         return $value[ConfigJsonField::STORAGE_KEY] ?? null;
     }
@@ -115,6 +115,9 @@ SQL;
     {
     }
 
+    /**
+     * @return mixed
+     */
     public function trace(string $key, \Closure $param)
     {
         return $param();
@@ -129,7 +132,7 @@ SQL;
     {
         $key = $this->validate($key);
 
-        $id = $this->connection->executeQuery(self::SQL_GET_ID, ['key' => $key])->fetchOne();
+        $id = $this->connection->fetchOne(self::SQL_GET_ID, ['key' => $key]);
 
         if (!\is_string($id)) {
             return null;

@@ -147,7 +147,7 @@ class ListFlowComponentsForPortalNode extends Command
 
         $flowComponentDescriptions = \array_map('strval', $flowComponentDescriptions);
         $flags = $isPretty ? (\JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) : 0;
-        $io->writeln((string) \json_encode($flowComponentDescriptions, $flags | \JSON_THROW_ON_ERROR));
+        $io->writeln(\json_encode($flowComponentDescriptions, $flags | \JSON_THROW_ON_ERROR));
 
         return 0;
     }
@@ -161,6 +161,10 @@ class ListFlowComponentsForPortalNode extends Command
 
         foreach ($flowComponentRegistry->getOrderedSources() as $source) {
             $components->push($flowComponentRegistry->getExplorers($source));
+        }
+
+        if (!\is_a($entityType, DatasetEntityContract::class, true)) {
+            return [];
         }
 
         $components = new ExplorerCollection($components->bySupport($entityType));
@@ -179,6 +183,10 @@ class ListFlowComponentsForPortalNode extends Command
             $components->push($flowComponentRegistry->getReceivers($source));
         }
 
+        if (!\is_a($entityType, DatasetEntityContract::class, true)) {
+            return [];
+        }
+
         $components = new ReceiverCollection($components->bySupport($entityType));
 
         return \iterable_to_array($components->map([$this->receiverCodeOriginFinder, 'findOrigin']));
@@ -193,6 +201,10 @@ class ListFlowComponentsForPortalNode extends Command
 
         foreach ($flowComponentRegistry->getOrderedSources() as $source) {
             $components->push($flowComponentRegistry->getEmitters($source));
+        }
+
+        if (!\is_a($entityType, DatasetEntityContract::class, true)) {
+            return [];
         }
 
         $components = new EmitterCollection($components->bySupport($entityType));

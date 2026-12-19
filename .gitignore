@@ -5,8 +5,8 @@
 /dev-ops/bin/easy-coding-standard/vendor/
 /dev-ops/bin/phpmd
 /dev-ops/bin/phpstan/vendor/
-/dev-ops/bin/psalm/vendor/
 /composer.lock
+/composer.require-checker.json
 
 /.build
 

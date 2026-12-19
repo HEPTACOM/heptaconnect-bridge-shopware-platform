@@ -60,7 +60,7 @@ class GetHandlerConfiguration extends Command
         $criteria = new WebHttpHandlerConfigurationFindCriteria($portalNodeKey, $path, $key);
         $find = $this->webHttpHandlerConfigurationFindAction->find($criteria);
         $flags = $isPretty ? (\JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) : 0;
-        $output->writeln((string) \json_encode($find->getValue(), $flags | \JSON_THROW_ON_ERROR));
+        $output->writeln(\json_encode($find->getValue(), $flags | \JSON_THROW_ON_ERROR));
 
         return 0;
     }

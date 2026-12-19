@@ -51,9 +51,11 @@ class XAppFactory implements XAppFactoryInterface
         $app = new App(new Container($this->container));
         $handler = $this->getHandler();
 
-        /** @var Route $route */
-        foreach ($this->router->getRouteCollection() as $name => $route) {
-            if (\strpos((string) $name, 'api.heptaconnect.') !== 0) {
+        /** @var array<array-key, Route> $routes */
+        $routes = $this->router->getRouteCollection()->all();
+
+        foreach ($routes as $name => $route) {
+            if (\is_int($name) || \strpos($name, 'api.heptaconnect.') !== 0) {
                 continue;
             }
 
