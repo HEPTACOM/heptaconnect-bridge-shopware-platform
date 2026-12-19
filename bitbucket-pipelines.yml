@@ -142,6 +142,7 @@ definitions:
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer dev-ops/composer-repository
                     - dev-ops/bin/pin-framework-branch-version
+                    - composer update --prefer-lowest --prefer-stable
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - composer show --locked heptacom/heptaconnect-framework
                     - make .build
