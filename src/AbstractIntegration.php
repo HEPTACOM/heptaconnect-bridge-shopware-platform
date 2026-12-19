@@ -139,17 +139,18 @@ class AbstractIntegration extends Plugin
 
     protected function getLifecycleContainer(): ContainerInterface
     {
+        /** @var ContainerInterface|null $pluginContainer */
         $pluginContainer = $this->container;
 
-        if (!$pluginContainer instanceof ContainerInterface) {
+        if ($pluginContainer === null) {
             throw new \LogicException('The plugin has no container yet');
         }
 
-        $projectDir = (string) $pluginContainer->getParameter('kernel.project_dir');
-        $currentEnv = (string) $pluginContainer->getParameter('kernel.runtime_environment');
+        $projectDir = $this->getStringParameter($pluginContainer, 'kernel.project_dir');
+        $currentEnv = $this->getStringParameter($pluginContainer, 'kernel.runtime_environment');
 
         if ($pluginContainer->hasParameter('kernel.vendor_dir')) {
-            $vendorDir = (string) $pluginContainer->getParameter('kernel.vendor_dir');
+            $vendorDir = $this->getStringParameter($pluginContainer, 'kernel.vendor_dir');
         } else {
             $vendorDir = $projectDir . '/vendor/';
         }
@@ -226,5 +227,16 @@ class AbstractIntegration extends Plugin
         $kernel->boot();
 
         return $kernel->getContainer();
+    }
+
+    private function getStringParameter(ContainerInterface $container, string $name): string
+    {
+        $value = $container->getParameter($name);
+
+        if (!\is_string($value)) {
+            throw new \LogicException(\sprintf('The container parameter %s is no string', $name));
+        }
+
+        return $value;
     }
 }

@@ -1,0 +1,19 @@
+<?php
+
+namespace Symfony\Component\Console\Input;
+
+/**
+ * The types of symfony/console 5.3 and later, which do not depend on how the command defines its inputs.
+ */
+interface InputInterface
+{
+    /**
+     * @return mixed
+     */
+    public function getArgument(string $name);
+
+    /**
+     * @return mixed
+     */
+    public function getOption(string $name);
+}

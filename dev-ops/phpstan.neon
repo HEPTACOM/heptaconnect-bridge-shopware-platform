@@ -1,3 +1,6 @@
+includes:
+	# ignores that depend on the installed versions of the dependencies
+	- phpstan-dependency-version.php
 rules:
 	- Heptacom\HeptaConnect\DevOps\PhpStan\Rule\ContractsHaveDocumentationRule
 	- Heptacom\HeptaConnect\DevOps\PhpStan\Rule\DoNotUseGlobBraceRule
@@ -13,6 +16,8 @@ parameters:
 		- ../dev-ops/bin/phpstan/src/
 		- ../src/
 	tmpDir: ../.build/phpstan/
+	stubFiles:
+		- phpstan-stubs/InputInterface.stub
 	scanDirectories:
 		- ../vendor/
 	ignoreErrors:
@@ -33,14 +38,6 @@ parameters:
 			message: '#does not call parent constructor from Shopware\\Core\\System\\SystemConfig\\SystemConfigService\.$#'
 			path: ../src/Core/SystemConfig/SystemConfigService.php
 		-
-			# a level above every Monolog level lets the handler pass no record without verbose output
-			message: '#^Parameter \#1 \$level of method Monolog\\Handler\\AbstractHandler::setLevel\(\) expects#'
-			path: ../src/Support/CommandsPrintLogsSubscriber.php
-		-
 			# the factory stays extendable in 0.9, as making it final would break integrations that extend it
 			message: '#^Class ''Heptacom\\HeptaConnect\\Bridge\\ShopwarePlatform\\FrameworkX\\XAppFactory'' implements an interface must be final or abstract$#'
-			path: ../src/FrameworkX/XAppFactory.php
-		-
-			# route names are the keys of an array, so a numeric name is an integer
-			message: '#^Casting to string something that''s already string\.$#'
 			path: ../src/FrameworkX/XAppFactory.php
