@@ -26,6 +26,7 @@ The version numbers are structured like `GENERATION.MAJOR.MINOR.PATCH`:
 
 ### Fixed
 
+- Return the exit code 2 from `heptaconnect:emit` and `heptaconnect:repl` on invalid input, instead of failing on the constant `Command::INVALID`, which symfony/console only has from 5.3 on
 - Fail `heptaconnect:portal-node:add` with an error, when the storage reports no created portal node
 - Fail `heptaconnect:portal-node:config:get` and `heptaconnect:portal-node:status:report` with the JSON error, when the output can not be encoded, instead of printing an empty line
 - Fail a request to `\Heptacom\HeptaConnect\Bridge\ShopwarePlatform\File\FileReferenceController` with an exception, when the response of the portal node has no stream or the output can not be opened
