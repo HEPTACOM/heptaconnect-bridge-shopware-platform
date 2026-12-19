@@ -2,7 +2,14 @@
     "symbol-whitelist" : [
         "null", "true", "false",
         "static", "self", "parent",
-        "array", "string", "int", "float", "bool", "iterable", "callable", "void", "object"
+        "array", "string", "int", "float", "bool", "iterable", "callable", "void", "object",
+        "FrameworkX\\App", "FrameworkX\\Container",
+        "Heptacom\\HeptaConnect\\Portal\\LocalShopwarePlatform\\Portal",
+        "Psy\\Configuration", "Psy\\Shell",
+        "Shopware\\Core\\Framework\\DataAbstractionLayer\\Cache\\CachedEntityAggregator",
+        "Shopware\\Core\\Framework\\DataAbstractionLayer\\Cache\\CachedEntityReader",
+        "Shopware\\Core\\Framework\\DataAbstractionLayer\\Cache\\CachedEntitySearcher",
+        "Shopware\\Core\\Framework\\MessageQueue\\MonitoringBusDecorator"
     ],
     "php-core-extensions" : [
         "Core",
