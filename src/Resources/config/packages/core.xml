@@ -179,8 +179,8 @@
             <argument id="Heptacom\HeptaConnect\Storage\Base\Contract\StorageKeyGeneratorContract" type="service"/>
         </service>
         <service
-            class="Heptacom\HeptaConnect\Core\Lazy\LazyEmissionServiceFactory"
-            id="Heptacom\HeptaConnect\Core\Lazy\LazyEmissionServiceFactoryInterface"
+            class="Heptacom\HeptaConnect\Core\Emission\LazyEmissionServiceFactory"
+            id="Heptacom\HeptaConnect\Core\Emission\Contract\LazyEmissionServiceFactoryInterface"
         >
             <argument id="Heptacom\HeptaConnect\Core\Emission\Contract\EmitContextFactoryInterface" type="service"/>
             <argument id="Heptacom\HeptaConnect\Core\Emission\Contract\EmitterStackBuilderFactoryInterface" type="service"/>
@@ -219,7 +219,7 @@
             <argument id="Heptacom\HeptaConnect\Portal\Base\Web\Http\Contract\Psr7MessageMultiPartFormDataBuilderInterface" type="service"/>
 
             <call method="setLazyEmissionServiceFactory">
-                <argument id="Heptacom\HeptaConnect\Core\Lazy\LazyEmissionServiceFactoryInterface" type="service"/>
+                <argument id="Heptacom\HeptaConnect\Core\Emission\Contract\LazyEmissionServiceFactoryInterface" type="service"/>
             </call>
             <call method="setDirectEmissionFlow">
                 <argument id="Heptacom\HeptaConnect\Portal\Base\Flow\DirectEmission\DirectEmissionFlowContract" type="service"/>
