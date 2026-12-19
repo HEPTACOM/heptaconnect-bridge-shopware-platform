@@ -67,7 +67,7 @@ final class Repl extends Command
 
         $portalNodeId = (string) $input->getOption('portal-node');
 
-        if (!$portalNodeId) {
+        if ($portalNodeId === '') {
             $portalNodeKeys = array_map(
                 function (PortalNodeListResult $portalNodeListResult) {
                     return $portalNodeListResult->getPortalNodeKey()->withAlias();
@@ -101,7 +101,8 @@ final class Repl extends Command
         /** @var string $portalNodeId */
         $portalNodeId = \preg_replace('/[^a-zA-Z0-9]/', '_', $portalNodeId);
 
-        $commands = $this->getApplication()->all('heptaconnect');
+        $application = $this->getApplication();
+        $commands = $application === null ? [] : $application->all('heptaconnect');
 
         $statusReporterToken = new StatusReporterToken('repl');
 

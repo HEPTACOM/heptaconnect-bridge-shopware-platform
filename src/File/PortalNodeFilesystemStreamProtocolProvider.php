@@ -25,7 +25,7 @@ final class PortalNodeFilesystemStreamProtocolProvider implements PortalNodeFile
     public function provide(PortalNodeKeyInterface $portalNodeKey): string
     {
         $key = $this->storageKeyGenerator->serialize($portalNodeKey);
-        $streamScheme = \strtolower(\preg_replace('/[^a-zA-Z0-9]/', '-', 'hc-bridge-sw-' . $key));
+        $streamScheme = \strtolower((string) \preg_replace('/[^a-zA-Z0-9]/', '-', 'hc-bridge-sw-' . $key));
 
         FlysystemStreamWrapper::register($streamScheme, $this->filesystemFactory->factory($portalNodeKey));
 

@@ -84,9 +84,12 @@ class FileReferenceController
         $response = $httpClient->sendRequest($request);
         $sourceStream = $response->getBody()->detach();
 
+        if (!\is_resource($sourceStream)) {
+            throw new \RuntimeException('The body of the response has no stream');
+        }
+
         return new StreamedResponse(function () use ($sourceStream): void {
-            $outputStream = \fopen('php://output', 'wb');
-            \stream_copy_to_stream($sourceStream, $outputStream);
+            \stream_copy_to_stream($sourceStream, self::openOutput());
         }, $response->getStatusCode(), $response->getHeaders());
     }
 
@@ -113,13 +116,26 @@ class FileReferenceController
         $sourceStream = $this->streamDenormalizer->denormalize($normalizedStream, 'stream')->detach();
 
         $response = new StreamedResponse(function () use ($sourceStream): void {
-            $outputStream = \fopen('php://output', 'wb');
-            \stream_copy_to_stream($sourceStream, $outputStream);
+            \stream_copy_to_stream($sourceStream, self::openOutput());
         });
 
         $response->headers->set('Content-Type', $mimeType);
 
         return $response;
+    }
+
+    /**
+     * @return resource
+     */
+    private static function openOutput()
+    {
+        $outputStream = \fopen('php://output', 'wb');
+
+        if ($outputStream === false) {
+            throw new \RuntimeException('The output stream can not be opened');
+        }
+
+        return $outputStream;
     }
 
     private function isPortalNodeValid(PortalNodeKeyInterface $portalNodeKey): bool

@@ -86,7 +86,7 @@ class Explore extends Command
 
             $this->publisher->publishBatch(new MappingComponentCollection($mappingComponents));
         } else {
-            if ($input->getOption('use-queue')) {
+            if ((bool) $input->getOption('use-queue')) {
                 $this->exploreService->dispatchExploreJob($portalNodeKey, $types === [] ? null : $types);
             } else {
                 $this->exploreService->explore($portalNodeKey, $types === [] ? null : $types);

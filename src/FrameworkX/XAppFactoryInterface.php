@@ -8,5 +8,8 @@ use FrameworkX\App;
 
 interface XAppFactoryInterface
 {
+    /**
+     * Create the Framework X app that serves the HEPTAconnect API routes.
+     */
     public function factory(): App;
 }

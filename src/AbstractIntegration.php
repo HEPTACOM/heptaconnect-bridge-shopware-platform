@@ -124,6 +124,11 @@ class AbstractIntegration extends Plugin
         $container = $this->getLifecycleContainer();
 
         $migrationLoader = $container->get(MigrationCollectionLoader::class);
+
+        if (!$migrationLoader instanceof MigrationCollectionLoader) {
+            throw new \LogicException('The lifecycle container has no migration collection loader');
+        }
+
         $collection = $migrationLoader->collect($this->getName());
         $collection->sync();
 
@@ -134,11 +139,17 @@ class AbstractIntegration extends Plugin
 
     protected function getLifecycleContainer(): ContainerInterface
     {
-        $projectDir = (string) $this->container->getParameter('kernel.project_dir');
-        $currentEnv = (string) $this->container->getParameter('kernel.runtime_environment');
+        $pluginContainer = $this->container;
 
-        if ($this->container->hasParameter('kernel.vendor_dir')) {
-            $vendorDir = (string) $this->container->getParameter('kernel.vendor_dir');
+        if (!$pluginContainer instanceof ContainerInterface) {
+            throw new \LogicException('The plugin has no container yet');
+        }
+
+        $projectDir = (string) $pluginContainer->getParameter('kernel.project_dir');
+        $currentEnv = (string) $pluginContainer->getParameter('kernel.runtime_environment');
+
+        if ($pluginContainer->hasParameter('kernel.vendor_dir')) {
+            $vendorDir = (string) $pluginContainer->getParameter('kernel.vendor_dir');
         } else {
             $vendorDir = $projectDir . '/vendor/';
         }
@@ -200,7 +211,13 @@ class AbstractIntegration extends Plugin
             protected function getKernelParameters(): array
             {
                 $kernelParameters = parent::getKernelParameters();
-                $kernelParameters['kernel.vendor_dir'] = \dirname((new \ReflectionClass(ClassLoader::class))->getFileName(), 2);
+                $classLoaderFile = (new \ReflectionClass(ClassLoader::class))->getFileName();
+
+                if (!\is_string($classLoaderFile)) {
+                    throw new \LogicException('The composer class loader is not loaded from a file');
+                }
+
+                $kernelParameters['kernel.vendor_dir'] = \dirname($classLoaderFile, 2);
 
                 return $kernelParameters;
             }

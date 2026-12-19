@@ -46,7 +46,7 @@ class CleanupFinished extends Command
         $endTime = null;
         $timeLimit = (string) $input->getOption('time-limit');
 
-        if (\is_numeric($timeLimit) && $timeLimit !== '') {
+        if (\is_numeric($timeLimit)) {
             $endTime = $startTime + (int) $timeLimit;
         }
 
@@ -67,7 +67,7 @@ class CleanupFinished extends Command
                 $deletedAny = true;
                 $progressBar->advance($jobKeys->count());
 
-                if ($endTime && $endTime < \microtime(true)) {
+                if ($endTime !== null && $endTime < \microtime(true)) {
                     $progressBar->finish();
                     $output->writeln('');
                     $output->writeln(\sprintf('Cleanup command stopped due to time limit of %ds seconds reached', $timeLimit));

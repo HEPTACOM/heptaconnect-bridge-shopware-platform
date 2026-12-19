@@ -65,7 +65,15 @@ class AddPortalNode extends Command
             $result = $this->portalNodeCreateAction->create(new PortalNodeCreatePayloads([new PortalNodeCreatePayload($portalClass, null)]));
         }
 
-        $io->success(\sprintf('A new portal node was created. ID: %s', $this->storageKeyGenerator->serialize($result->first()->getPortalNodeKey())));
+        $created = $result->first();
+
+        if ($created === null) {
+            $io->error('The storage created no portal node.');
+
+            return 1;
+        }
+
+        $io->success(\sprintf('A new portal node was created. ID: %s', $this->storageKeyGenerator->serialize($created->getPortalNodeKey())));
 
         return 0;
     }
