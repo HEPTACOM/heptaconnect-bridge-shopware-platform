@@ -179,6 +179,26 @@
             <argument id="Heptacom\HeptaConnect\Storage\Base\Contract\StorageKeyGeneratorContract" type="service"/>
         </service>
         <service
+            class="Heptacom\HeptaConnect\Core\Emission\LazyEmissionServiceFactory"
+            id="Heptacom\HeptaConnect\Core\Emission\Contract\LazyEmissionServiceFactoryInterface"
+        >
+            <argument id="Heptacom\HeptaConnect\Core\Emission\Contract\EmitContextFactoryInterface" type="service"/>
+            <argument id="Heptacom\HeptaConnect\Core\Emission\Contract\EmitterStackBuilderFactoryInterface" type="service"/>
+            <argument id="Heptacom\HeptaConnect\Portal\Base\Support\Contract\DeepObjectIteratorContract" type="service"/>
+            <argument id="Heptacom\HeptaConnect\Storage\Base\Contract\Action\Identity\IdentityMapActionInterface" type="service"/>
+            <argument id="Heptacom\HeptaConnect\Storage\Base\Contract\Action\Identity\IdentityReflectActionInterface" type="service"/>
+            <argument id="heptacom_heptaconnect.logger" type="service"/>
+        </service>
+        <service
+            class="Heptacom\HeptaConnect\Core\Flow\DirectReceptionFlow\DirectReceptionFlow"
+            id="Heptacom\HeptaConnect\Core\Flow\DirectReceptionFlow\DirectReceptionFlowContract"
+        >
+            <argument id="Heptacom\HeptaConnect\Core\Reception\Contract\ReceiverStackBuilderFactoryInterface" type="service"/>
+            <argument id="Heptacom\HeptaConnect\Core\Reception\Contract\ReceiveContextFactoryInterface" type="service"/>
+            <argument id="Heptacom\HeptaConnect\Core\Reception\Contract\ReceptionActorInterface" type="service"/>
+            <argument id="heptacom_heptaconnect.logger" type="service"/>
+        </service>
+        <service
             class="Heptacom\HeptaConnect\Core\Portal\PortalStackServiceContainerBuilder"
             id="Heptacom\HeptaConnect\Core\Portal\Contract\PortalStackServiceContainerBuilderInterface"
         >
@@ -198,8 +218,14 @@
             <argument id="Heptacom\HeptaConnect\Portal\Base\Web\Http\Contract\Psr7MessageRawHttpFormatterContract" type="service"/>
             <argument id="Heptacom\HeptaConnect\Portal\Base\Web\Http\Contract\Psr7MessageMultiPartFormDataBuilderInterface" type="service"/>
 
+            <call method="setLazyEmissionServiceFactory">
+                <argument id="Heptacom\HeptaConnect\Core\Emission\Contract\LazyEmissionServiceFactoryInterface" type="service"/>
+            </call>
             <call method="setDirectEmissionFlow">
                 <argument id="Heptacom\HeptaConnect\Portal\Base\Flow\DirectEmission\DirectEmissionFlowContract" type="service"/>
+            </call>
+            <call method="setDirectReceptionFlow">
+                <argument id="Heptacom\HeptaConnect\Core\Flow\DirectReceptionFlow\DirectReceptionFlowContract" type="service"/>
             </call>
             <call method="setFileReferenceResolver">
                 <argument id="Heptacom\HeptaConnect\Portal\Base\File\FileReferenceResolverContract" type="service"/>
