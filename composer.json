@@ -55,11 +55,13 @@
         "symfony/routing": "^4.4 || ^5.0"
     },
     "require-dev": {
+        "clue/framework-x": "^0.16.0",
         "heptacom/heptaconnect-framework": "0.9.x-dev",
         "heptacom/heptaconnect-storage-shopware-dal": "0.9.x-dev",
         "infection/infection": ">=0.21",
         "league/flysystem-memory": ">=1",
         "phpunit/phpunit": ">=9.3 <10",
+        "psy/psysh": "^0.12.24",
         "shopware/storefront": ">=6.2"
     },
     "suggest": {
