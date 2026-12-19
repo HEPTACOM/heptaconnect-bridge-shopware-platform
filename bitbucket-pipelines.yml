@@ -210,7 +210,7 @@ definitions:
                     - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
                     - 'for i in $(seq 60); do mysql -uroot -plet_me_in -h127.0.0.1 -e "SELECT 1" > /dev/null 2>&1 && break; sleep 1; done'
                     - mysql -uroot -plet_me_in -h127.0.0.1 -e 'CREATE DATABASE pipelines_covr;'
-                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' XDEBUG_MODE=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
+                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' PHP_EXTRA_ARGS=-dxdebug.mode=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
         -   step: &test-coverage-low
                 <<: *php74-low
                 name: PHPUnit+Coverage, 7.4, low-deps
@@ -220,7 +220,7 @@ definitions:
                     - mv vendors/php74-low/vendor vendors/php74-low/composer.lock .
                     - 'for i in $(seq 60); do mysql -uroot -plet_me_in -h127.0.0.1 -e "SELECT 1" > /dev/null 2>&1 && break; sleep 1; done'
                     - mysql -uroot -plet_me_in -h127.0.0.1 -e 'CREATE DATABASE pipelines_covr;'
-                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' XDEBUG_MODE=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
+                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' PHP_EXTRA_ARGS=-dxdebug.mode=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
         -   step: &test-code-style-phpstan
                 <<: *php74-high
                 name: PHPStan, 7.4, high-deps
