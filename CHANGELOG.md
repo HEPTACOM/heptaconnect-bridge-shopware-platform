@@ -15,6 +15,7 @@ The version numbers are structured like `GENERATION.MAJOR.MINOR.PATCH`:
 
 ### Added
 
+- Add composer dependencies `ext-pdo`, `psr/container` and `psr/http-factory`, as the bridge uses them directly
 ### Changed
 
 - Pass the logger `heptacom_heptaconnect.logger` to `\Heptacom\HeptaConnect\Core\Parallelization\ResourceLockStorage`, so it logs the failures of the lock store with the core versions that take a logger
