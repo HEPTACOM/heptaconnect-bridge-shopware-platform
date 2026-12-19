@@ -6,6 +6,9 @@ rules:
 parameters:
 	checkMissingIterableValueType: false
 	inferPrivatePropertyTypeFromConstructor: true
+	# runtime checks of values that only PHPDoc types promise stay, as portals and integrations may pass anything;
+	# in exchange, a check that a PHPDoc type makes dead is not reported
+	treatPhpDocTypesAsCertain: false
 	paths:
 		- ../dev-ops/bin/phpstan/src/
 		- ../src/
