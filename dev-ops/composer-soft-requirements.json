@@ -9,6 +9,7 @@
         "Shopware\\Core\\Framework\\DataAbstractionLayer\\Cache\\CachedEntityAggregator",
         "Shopware\\Core\\Framework\\DataAbstractionLayer\\Cache\\CachedEntityReader",
         "Shopware\\Core\\Framework\\DataAbstractionLayer\\Cache\\CachedEntitySearcher",
+        "Shopware\\Core\\Framework\\MessageQueue\\Monitoring\\MonitoringBusDecorator",
         "Shopware\\Core\\Framework\\MessageQueue\\MonitoringBusDecorator"
     ],
     "php-core-extensions" : [
