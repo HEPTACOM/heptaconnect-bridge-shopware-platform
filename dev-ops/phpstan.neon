@@ -15,3 +15,32 @@ parameters:
 	tmpDir: ../.build/phpstan/
 	scanDirectories:
 		- ../vendor/
+	ignoreErrors:
+		-
+			# every released core requires the source in the getters of the registry, which getOrderedSources provides
+			message: '#^Call to deprecated method getOrderedSources\(\) of class Heptacom\\HeptaConnect\\Core\\Portal\\FlowComponentRegistry:#'
+			path: ../src/Command/
+		-
+			# Shopware loads every Symfony bundle a plugin returns, not only its own bundle class
+			message: '#^Method Heptacom\\HeptaConnect\\Bridge\\ShopwarePlatform\\AbstractIntegration::getAdditionalBundles\(\) should return array<Shopware\\Core\\Framework\\Bundle> but returns#'
+			path: ../src/AbstractIntegration.php
+		-
+			# the decorator of the message bus moved between Shopware versions, so both are removed if present
+			message: '#^(Class Shopware\\Core\\Framework\\MessageQueue\\MonitoringBusDecorator not found\.|Fetching class constant class of deprecated class Shopware\\Core\\Framework\\MessageQueue\\Monitoring\\MonitoringBusDecorator:)#'
+			path: ../src/DependencyInjection/CompilerPass/RemoveBusMonitoring.php
+		-
+			# the service reads the configuration from the database itself and needs none of the dependencies of its parent
+			message: '#does not call parent constructor from Shopware\\Core\\System\\SystemConfig\\SystemConfigService\.$#'
+			path: ../src/Core/SystemConfig/SystemConfigService.php
+		-
+			# a level above every Monolog level lets the handler pass no record without verbose output
+			message: '#^Parameter \#1 \$level of method Monolog\\Handler\\AbstractHandler::setLevel\(\) expects#'
+			path: ../src/Support/CommandsPrintLogsSubscriber.php
+		-
+			# the factory stays extendable in 0.9, as making it final would break integrations that extend it
+			message: '#^Class ''Heptacom\\HeptaConnect\\Bridge\\ShopwarePlatform\\FrameworkX\\XAppFactory'' implements an interface must be final or abstract$#'
+			path: ../src/FrameworkX/XAppFactory.php
+		-
+			# route names are the keys of an array, so a numeric name is an integer
+			message: '#^Casting to string something that''s already string\.$#'
+			path: ../src/FrameworkX/XAppFactory.php
