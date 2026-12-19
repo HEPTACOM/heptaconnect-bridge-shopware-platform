@@ -87,12 +87,15 @@ class ListHandlers extends Command
             /** @var string[] $paths */
             $paths = \array_unique(\iterable_to_array($handlers->column('getPath')));
             \sort($paths);
-            $urlFactory = null;
+
+            if ($paths === []) {
+                continue;
+            }
+
+            /** @var HttpHandlerUrlProviderInterface $urlFactory */
+            $urlFactory = $container->get(HttpHandlerUrlProviderInterface::class);
 
             foreach ($paths as $path) {
-                /** @var HttpHandlerUrlProviderInterface $urlFactory */
-                $urlFactory ??= $container->get(HttpHandlerUrlProviderInterface::class);
-
                 $result[] = [
                     'portal-node' => $this->storageKeyGenerator->serialize($portalNodeKey->withAlias()),
                     'path' => $path,
