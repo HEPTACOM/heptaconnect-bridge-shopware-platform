@@ -6,6 +6,7 @@
 /dev-ops/bin/phpmd
 /dev-ops/bin/phpstan/vendor/
 /composer.lock
+/composer.require-checker.json
 
 /.build
 
