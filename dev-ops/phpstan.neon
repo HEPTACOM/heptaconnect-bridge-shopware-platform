@@ -31,7 +31,7 @@ parameters:
 			path: ../src/AbstractIntegration.php
 		-
 			# the decorator of the message bus moved between Shopware versions, so both are removed if present
-			message: '#^(Class Shopware\\Core\\Framework\\MessageQueue\\MonitoringBusDecorator not found\.|Fetching class constant class of deprecated class Shopware\\Core\\Framework\\MessageQueue\\Monitoring\\MonitoringBusDecorator:)#'
+			message: '#^(Class Shopware\\Core\\Framework\\MessageQueue\\(Monitoring\\)?MonitoringBusDecorator not found\.|Fetching class constant class of deprecated class Shopware\\Core\\Framework\\MessageQueue\\Monitoring\\MonitoringBusDecorator:)#'
 			path: ../src/DependencyInjection/CompilerPass/RemoveBusMonitoring.php
 		-
 			# the service reads the configuration from the database itself and needs none of the dependencies of its parent
