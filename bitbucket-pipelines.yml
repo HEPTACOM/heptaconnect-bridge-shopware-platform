@@ -1,30 +1,33 @@
 image: heptacom/heptaconnect-pipeline:php74-6.0.2
 
 definitions:
+    # one cache per install, as Bitbucket saves a cache only once, from the first step that finishes with it
+    caches:
+        composer-php74-high: ~/.composer/cache
+        composer-php74-low: ~/.composer/cache
+        composer-php80-high: ~/.composer/cache
+        composer-php80-low: ~/.composer/cache
     partials:
-        -   step: &php80-image
-                image: heptacom/heptaconnect-pipeline:php80-6.0.2
+        -   step:
+                image: &php80-image-name heptacom/heptaconnect-pipeline:php80-6.0.2
     services:
         mysql:
             image: mysql:5.7
             variables:
                 MYSQL_DATABASE: 'pipelines'
                 MYSQL_ROOT_PASSWORD: 'let_me_in'
-                MYSQL_USER: 'test_user'
-                MYSQL_PASSWORD: 'let_me_in_as_well'
     steps:
         -   step: &default-step
                 caches:
                     - composer
-                services:
-                    - mysql
                 after-script:
-                    - cp -a .build test-results
-                    - find test-results -type f -name '*.xml' -exec sed -i .bak -e "s|`pwd`/||" {} +
                     - 'test ${BITBUCKET_EXIT_CODE} -eq 0 || composer config --list'
+                    - 'test ! -d .build || cp -a .build test-results'
+                    - 'test ! -d test-results || find test-results -type f -name "*.xml" -exec sed -i -e "s|`pwd`/||" {} +'
         -   step: &github-keyword-gate-step
-                <<: *default-step
                 name: Github Keyword Gate
+                artifacts:
+                    download: false
                 script:
                     - 'test $(git --no-pager log --full-history "--grep=${GITHUB_GREP_DENY_PATTERN}" | wc -l) -eq 0'
                     - 'test $(git --no-pager log --full-history -S "${GITHUB_GREP_DENY_PATTERN}" --pickaxe-all --pickaxe-regex --oneline | wc -l) -eq 0'
@@ -44,30 +47,49 @@ definitions:
                 script:
                     - git remote add github "git@github.com:HEPTACOM/${BITBUCKET_REPO_SLUG}.git"
                     - git push --force github tag $BITBUCKET_TAG
+
+        # Each install hands its vendor, its lock file and the framework checkout it links to on as a named artifact,
+        # which only the steps of that install download. The Composer of the images (2.1.10) resolves the dependencies
+        # far slower than 2.2, and the images can not update their own Composer. It stays at the 2.2 LTS, as newer
+        # versions refuse league/flysystem 1.x by default because of its security advisories.
         -   step: &composer-high-install
                 <<: *default-step
-                name: Install (High dependencies)
+                name: Install, 7.4, high-deps
+                caches:
+                    - composer-php74-high
                 artifacts:
-                    - .build/**
-                    - composer.lock
-                    - setup-vendor.sh
+                    upload:
+                        -   name: vendor-php74-high
+                            paths:
+                                - vendors/php74-high/**
+                                - .build/private-composer/**
                 script:
+                    - mkdir -p ~/bin && curl -sSfL -o ~/bin/composer https://getcomposer.org/download/2.2.33/composer.phar
+                    - echo "3f0f2015a715f39cf0d8f9fd14ff5f9c675d965bd042301ea18b20b95f565423  $HOME/bin/composer" | sha256sum -c
+                    - chmod +x ~/bin/composer && export PATH="$HOME/bin:$PATH"
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer dev-ops/composer-repository
                     - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - composer show --locked heptacom/heptaconnect-framework
                     - make .build
-                    - mv vendor .build/vendor-high
-                    - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-high vendor' > setup-vendor.sh
+                    - mkdir -p vendors/php74-high
+                    - mv vendor composer.lock vendors/php74-high/
         -   step: &composer-low-install
                 <<: *default-step
-                name: Install (Low dependencies)
+                name: Install, 7.4, low-deps
+                caches:
+                    - composer-php74-low
                 artifacts:
-                    - .build/**
-                    - composer.lock
-                    - setup-vendor.sh
+                    upload:
+                        -   name: vendor-php74-low
+                            paths:
+                                - vendors/php74-low/**
+                                - .build/private-composer/**
                 script:
+                    - mkdir -p ~/bin && curl -sSfL -o ~/bin/composer https://getcomposer.org/download/2.2.33/composer.phar
+                    - echo "3f0f2015a715f39cf0d8f9fd14ff5f9c675d965bd042301ea18b20b95f565423  $HOME/bin/composer" | sha256sum -c
+                    - chmod +x ~/bin/composer && export PATH="$HOME/bin:$PATH"
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer dev-ops/composer-repository
                     - dev-ops/bin/pin-framework-branch-version
@@ -75,95 +97,192 @@ definitions:
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - composer show --locked heptacom/heptaconnect-framework
                     - make .build
-                    - mv vendor .build/vendor-low
-                    - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-low vendor' > setup-vendor.sh
+                    - mkdir -p vendors/php74-low
+                    - mv vendor composer.lock vendors/php74-low/
         -   step: &composer-high-install-80
-                <<: *composer-high-install
-                <<: *php80-image
-                name: Install (8.0 + High dependencies)
+                <<: *default-step
+                image: *php80-image-name
+                name: Install, 8.0, high-deps
+                caches:
+                    - composer-php80-high
+                artifacts:
+                    upload:
+                        -   name: vendor-php80-high
+                            paths:
+                                - vendors/php80-high/**
+                                - .build/private-composer/**
                 script:
+                    - mkdir -p ~/bin && curl -sSfL -o ~/bin/composer https://getcomposer.org/download/2.2.33/composer.phar
+                    - echo "3f0f2015a715f39cf0d8f9fd14ff5f9c675d965bd042301ea18b20b95f565423  $HOME/bin/composer" | sha256sum -c
+                    - chmod +x ~/bin/composer && export PATH="$HOME/bin:$PATH"
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer dev-ops/composer-repository
                     - dev-ops/bin/pin-framework-branch-version
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - composer show --locked heptacom/heptaconnect-framework
                     - make .build
-                    - mv vendor .build/vendor-high-80
-                    - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-high-80 vendor' > setup-vendor.sh
+                    - mkdir -p vendors/php80-high
+                    - mv vendor composer.lock vendors/php80-high/
         -   step: &composer-low-install-80
-                <<: *composer-low-install
-                <<: *php80-image
-                name: Install (8.0 + Low dependencies)
+                <<: *default-step
+                image: *php80-image-name
+                name: Install, 8.0, low-deps
+                caches:
+                    - composer-php80-low
+                artifacts:
+                    upload:
+                        -   name: vendor-php80-low
+                            paths:
+                                - vendors/php80-low/**
+                                - .build/private-composer/**
                 script:
+                    - mkdir -p ~/bin && curl -sSfL -o ~/bin/composer https://getcomposer.org/download/2.2.33/composer.phar
+                    - echo "3f0f2015a715f39cf0d8f9fd14ff5f9c675d965bd042301ea18b20b95f565423  $HOME/bin/composer" | sha256sum -c
+                    - chmod +x ~/bin/composer && export PATH="$HOME/bin:$PATH"
                     - make clean
                     - GLOBAL_REPOSITORIES_DIR=`pwd`/.build/private-composer dev-ops/composer-repository
                     - dev-ops/bin/pin-framework-branch-version
+                    - composer update --prefer-lowest --prefer-stable
                     - COMPOSER_EXTRA_ARGS=-vvv make -e vendor
                     - composer show --locked heptacom/heptaconnect-framework
                     - make .build
-                    - mv vendor .build/vendor-low-80
-                    - echo 'mkdir -p vendor; rm -rf vendor; mv .build/vendor-low-80 vendor' > setup-vendor.sh
-        -   step: &test-unit
+                    - mkdir -p vendors/php80-low
+                    - mv vendor composer.lock vendors/php80-low/
+
+        # Checks that depend on the installed dependencies run once per install. On PHP 7.4 the tests run in the coverage
+        # steps only.
+        -   step: &php74-high
                 <<: *default-step
-                name: Unit test
-                script:
-                    - mysql -uroot -plet_me_in -h127.0.0.1 -e 'GRANT ALL ON *.* TO test_user@127.0.0.1 IDENTIFIED BY "let_me_in_as_well";'
-                    - mysql -utest_user -plet_me_in_as_well -h127.0.0.1 -e 'CREATE DATABASE pipelines_test;'
-                    - bash setup-vendor.sh
-                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_test' COMPOSER_EXTRA_ARGS=-vvv make -e test
+                caches:
+                    - composer-php74-high
+                artifacts:
+                    download:
+                        - vendor-php74-high
+        -   step: &php74-low
+                <<: *default-step
+                caches:
+                    - composer-php74-low
+                artifacts:
+                    download:
+                        - vendor-php74-low
+        -   step: &php80-high
+                <<: *default-step
+                image: *php80-image-name
+                caches:
+                    - composer-php80-high
+                artifacts:
+                    download:
+                        - vendor-php80-high
+        -   step: &php80-low
+                <<: *default-step
+                image: *php80-image-name
+                caches:
+                    - composer-php80-low
+                artifacts:
+                    download:
+                        - vendor-php80-low
         -   step: &test-unit-80
-                <<: *test-unit
-                <<: *php80-image
-                name: Unit tests (8.0)
+                <<: *php80-high
+                name: PHPUnit, 8.0, high-deps
+                services:
+                    - mysql
+                script:
+                    - mv vendors/php80-high/vendor vendors/php80-high/composer.lock .
+                    - 'for i in $(seq 60); do mysql -uroot -plet_me_in -h127.0.0.1 -e "SELECT 1" > /dev/null 2>&1 && break; sleep 1; done'
+                    - mysql -uroot -plet_me_in -h127.0.0.1 -e 'CREATE DATABASE pipelines_test;'
+                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_test' COMPOSER_EXTRA_ARGS=-vvv make -e test
+        -   step: &test-unit-80-low
+                <<: *php80-low
+                name: PHPUnit, 8.0, low-deps
+                services:
+                    - mysql
+                script:
+                    - mv vendors/php80-low/vendor vendors/php80-low/composer.lock .
+                    - 'for i in $(seq 60); do mysql -uroot -plet_me_in -h127.0.0.1 -e "SELECT 1" > /dev/null 2>&1 && break; sleep 1; done'
+                    - mysql -uroot -plet_me_in -h127.0.0.1 -e 'CREATE DATABASE pipelines_test;'
+                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_test' COMPOSER_EXTRA_ARGS=-vvv make -e test
         -   step: &test-coverage
-                <<: *default-step
-                name: Test coverage
+                <<: *php74-high
+                name: PHPUnit+Coverage, 7.4, high-deps
+                services:
+                    - mysql
                 script:
-                    - mysql -uroot -plet_me_in -h127.0.0.1 -e 'GRANT ALL ON *.* TO test_user@127.0.0.1 IDENTIFIED BY "let_me_in_as_well";'
-                    - mysql -utest_user -plet_me_in_as_well -h127.0.0.1 -e 'CREATE DATABASE pipelines_covr;'
-                    - bash setup-vendor.sh
-                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' XDEBUG_MODE=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
-        -   step: &test-code-style-php
-                <<: *default-step
-                name: ECS (Code style)
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
+                    - 'for i in $(seq 60); do mysql -uroot -plet_me_in -h127.0.0.1 -e "SELECT 1" > /dev/null 2>&1 && break; sleep 1; done'
+                    - mysql -uroot -plet_me_in -h127.0.0.1 -e 'CREATE DATABASE pipelines_covr;'
+                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' PHP_EXTRA_ARGS=-dxdebug.mode=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
+        -   step: &test-coverage-low
+                <<: *php74-low
+                name: PHPUnit+Coverage, 7.4, low-deps
+                services:
+                    - mysql
                 script:
-                    - bash setup-vendor.sh
-                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-php
+                    - mv vendors/php74-low/vendor vendors/php74-low/composer.lock .
+                    - 'for i in $(seq 60); do mysql -uroot -plet_me_in -h127.0.0.1 -e "SELECT 1" > /dev/null 2>&1 && break; sleep 1; done'
+                    - mysql -uroot -plet_me_in -h127.0.0.1 -e 'CREATE DATABASE pipelines_covr;'
+                    - DATABASE_URL='mysql://root:let_me_in@127.0.0.1/pipelines_covr' PHP_EXTRA_ARGS=-dxdebug.mode=coverage COMPOSER_EXTRA_ARGS=-vvv make -e coverage
         -   step: &test-code-style-phpstan
-                <<: *default-step
-                name: PHPStan (Static code analysis)
+                <<: *php74-high
+                name: PHPStan, 7.4, high-deps
                 script:
-                    - bash setup-vendor.sh
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
                     - COMPOSER_EXTRA_ARGS=-vvv make -e cs-phpstan
-        -   step: &test-code-style-phpmd
-                <<: *default-step
-                name: PHP Mess Detector (Static code analysis)
+        -   step: &test-code-style-phpstan-low
+                <<: *php74-low
+                name: PHPStan, 7.4, low-deps
                 script:
-                    - bash setup-vendor.sh
-                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-phpmd
+                    - mv vendors/php74-low/vendor vendors/php74-low/composer.lock .
+                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-phpstan
         -   step: &test-code-style-soft-require
-                <<: *default-step
-                name: Composer soft requirements (Requirement analysis)
+                <<: *php74-high
+                name: Composer Soft Require, 7.4, high-deps
                 script:
-                    - bash setup-vendor.sh
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
+                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-soft-require
+        -   step: &test-code-style-soft-require-low
+                <<: *php74-low
+                name: Composer Soft Require, 7.4, low-deps
+                script:
+                    - mv vendors/php74-low/vendor vendors/php74-low/composer.lock .
                     - COMPOSER_EXTRA_ARGS=-vvv make -e cs-soft-require
         -   step: &test-code-style-composer-unused
-                <<: *default-step
-                name: Composer unused (Requirement analysis)
+                <<: *php74-high
+                name: Composer Unused, 7.4, high-deps
                 script:
-                    - bash setup-vendor.sh
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
                     - COMPOSER_EXTRA_ARGS=-vvv make -e cs-composer-unused
-        -   step: &test-code-style-composer-normalize
-                <<: *default-step
-                name: composer.json (Code style)
+        -   step: &test-code-style-composer-unused-low
+                <<: *php74-low
+                name: Composer Unused, 7.4, low-deps
                 script:
-                    - bash setup-vendor.sh
+                    - mv vendors/php74-low/vendor vendors/php74-low/composer.lock .
+                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-composer-unused
+
+        # Checks whose result does not depend on the installed dependencies run once.
+        -   step: &test-code-style-php
+                <<: *php74-high
+                name: ECS
+                script:
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
+                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-php
+        -   step: &test-code-style-phpmd
+                <<: *php74-high
+                name: Mess Detector
+                script:
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
+                    - COMPOSER_EXTRA_ARGS=-vvv make -e cs-phpmd
+        -   step: &test-code-style-composer-normalize
+                <<: *php74-high
+                name: Composer Normalize
+                script:
+                    - mv vendors/php74-high/vendor vendors/php74-high/composer.lock .
                     - COMPOSER_EXTRA_ARGS=-vvv make -e cs-composer-normalize
         -   step: &test-code-style-json
                 <<: *default-step
-                name: '*.json (Code style)'
+                name: JSON
+                artifacts:
+                    download: false
                 script:
-                    - bash setup-vendor.sh
                     - COMPOSER_EXTRA_ARGS=-vvv make -e cs-json
 
 pipelines:
@@ -171,36 +290,26 @@ pipelines:
         master:
             -   step: *github-keyword-gate-step
             -   step: *github-mirror-branch
-            -   step: *composer-high-install
-            -   parallel:
-                    -   step: *test-unit
+            -   parallel: &install-steps
+                    -   step: *composer-high-install
+                    -   step: *composer-low-install
+                    -   step: *composer-high-install-80
+                    -   step: *composer-low-install-80
+            -   parallel: &check-steps
                     -   step: *test-coverage
-                    -   step: *test-code-style-composer-normalize
-                    -   step: *test-code-style-composer-unused
-                    -   step: *test-code-style-json
-                    -   step: *test-code-style-php
-            -   step: *composer-low-install
-            -   parallel:
-                    -   step: *test-unit
-                    -   step: *test-coverage
-                    -   step: *test-code-style-composer-normalize
-                    -   step: *test-code-style-composer-unused
-                    -   step: *test-code-style-json
-                    -   step: *test-code-style-php
-            -   step: *composer-high-install-80
-            -   step: *test-unit-80
-            -   step: *composer-low-install-80
-            -   step: *test-unit-80
-            -   step: *composer-high-install
-            -   parallel:
-                    -   step: *test-code-style-phpmd
-                    -   step: *test-code-style-soft-require
+                    -   step: *test-coverage-low
+                    -   step: *test-unit-80
+                    -   step: *test-unit-80-low
                     -   step: *test-code-style-phpstan
-            -   step: *composer-low-install
-            -   parallel:
-                    -   step: *test-code-style-phpmd
+                    -   step: *test-code-style-phpstan-low
                     -   step: *test-code-style-soft-require
-                    -   step: *test-code-style-phpstan
+                    -   step: *test-code-style-soft-require-low
+                    -   step: *test-code-style-composer-unused
+                    -   step: *test-code-style-composer-unused-low
+                    -   step: *test-code-style-php
+                    -   step: *test-code-style-phpmd
+                    -   step: *test-code-style-composer-normalize
+                    -   step: *test-code-style-json
         '*.*.x':
             -   step: *github-keyword-gate-step
             -   step: *github-mirror-branch
@@ -211,33 +320,5 @@ pipelines:
             -   step: *github-mirror-tag
 
     default:
-        -   step: *composer-high-install
-        -   parallel:
-                -   step: *test-unit
-                -   step: *test-coverage
-                -   step: *test-code-style-composer-normalize
-                -   step: *test-code-style-composer-unused
-                -   step: *test-code-style-json
-                -   step: *test-code-style-php
-        -   step: *composer-low-install
-        -   parallel:
-                -   step: *test-unit
-                -   step: *test-coverage
-                -   step: *test-code-style-composer-normalize
-                -   step: *test-code-style-composer-unused
-                -   step: *test-code-style-json
-                -   step: *test-code-style-php
-        -   step: *composer-high-install-80
-        -   step: *test-unit-80
-        -   step: *composer-low-install-80
-        -   step: *test-unit-80
-        -   step: *composer-high-install
-        -   parallel:
-                -   step: *test-code-style-phpmd
-                -   step: *test-code-style-soft-require
-                -   step: *test-code-style-phpstan
-        -   step: *composer-low-install
-        -   parallel:
-                -   step: *test-code-style-phpmd
-                -   step: *test-code-style-soft-require
-                -   step: *test-code-style-phpstan
+        -   parallel: *install-steps
+        -   parallel: *check-steps
